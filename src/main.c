@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
 #include "game.h"
 #include "input.h"
@@ -9,10 +11,18 @@ int main(void)
     printf("Draw lines between neighbouring dots. Complete a box to claim it\n");
     printf("and play again. The player with the most boxes wins.\n\n");
 
+    /* the bot picks between equally good moves at random */
+    srand((unsigned)time(NULL));
+
     /* play one game, then ask if they want another */
     do {
+        int mode = input_read_mode();
+        if (mode == 0) {
+            return 0;   /* input ended */
+        }
+
         Game game;
-        game_init(&game);
+        game_init(&game, mode == 2);
 
         /* false means the input ended early, so just quit */
         if (!game_play(&game)) {
