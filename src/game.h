@@ -11,10 +11,12 @@ typedef struct {
     char current;   /* 'A' or 'B' */
     int score_a;
     int score_b;
+    char bot;       /* the player the bot controls ('B'), or NO_OWNER for two humans */
 } Game;
 
-/* starts a new game, player A goes first */
-void game_init(Game *g);
+/* starts a new game, player A goes first
+   if vs_bot is true, the bot plays as player B */
+void game_init(Game *g, bool vs_bot);
 
 /* draws the line and claims any boxes it completes,
    returns how many boxes were completed */

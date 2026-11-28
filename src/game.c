@@ -2,16 +2,27 @@
 
 #include <stdio.h>
 
+#include "bot.h"
 #include "input.h"
 
 #define SEPARATOR "***********************************************************************"
 
-void game_init(Game *g)
+void game_init(Game *g, bool vs_bot)
 {
     board_init(&g->board);
     g->current = 'A';
     g->score_a = 0;
     g->score_b = 0;
+    g->bot = vs_bot ? 'B' : NO_OWNER;
+}
+
+/* "Player B" or "Player B (bot)" */
+static const char *player_label(const Game *g, char player)
+{
+    if (player == g->bot) {
+        return "Player B (bot)";
+    }
+    return (player == 'A') ? "Player A" : "Player B";
 }
 
 /* gives box (r, c) to the current player if it is now complete
@@ -66,8 +77,8 @@ bool game_is_over(const Game *g)
 void game_print_scores(const Game *g)
 {
     printf("%s\n", SEPARATOR);
-    printf("Player A score: %d\n", g->score_a);
-    printf("Player B score: %d\n", g->score_b);
+    printf("%s score: %d\n", player_label(g, 'A'), g->score_a);
+    printf("%s score: %d\n", player_label(g, 'B'), g->score_b);
     printf("%s\n", SEPARATOR);
 }
 
@@ -79,9 +90,9 @@ void game_print_result(const Game *g)
     game_print_scores(g);
 
     if (g->score_a > g->score_b) {
-        printf("Player A wins %d to %d!\n", g->score_a, g->score_b);
+        printf("%s wins %d to %d!\n", player_label(g, 'A'), g->score_a, g->score_b);
     } else if (g->score_b > g->score_a) {
-        printf("Player B wins %d to %d!\n", g->score_b, g->score_a);
+        printf("%s wins %d to %d!\n", player_label(g, 'B'), g->score_b, g->score_a);
     } else {
         printf("It's a tie, %d to %d!\n", g->score_a, g->score_b);
     }
@@ -92,18 +103,29 @@ bool game_play(Game *g)
     while (!game_is_over(g)) {
         board_print(&g->board);
 
-        /* ask the current player for a move (already checked by input.c) */
         Move m;
-        if (!input_read_move(&g->board, g->current, &m)) {
-            return false;   /* input ended, so stop the game */
+        if (g->current == g->bot) {
+            /* bot's turn: pick a move and double-check it is legal */
+            m = bot_choose_move(&g->board);
+            if (board_check_move(&g->board, &m) != MOVE_OK) {
+                printf("Bot error: it chose an illegal move.\n");
+                return false;
+            }
+            printf("%s's turn. It connects %d %d to %d %d\n",
+                   player_label(g, g->current), m.r1, m.c1, m.r2, m.c2);
+        } else {
+            /* ask the current player for a move (already checked by input.c) */
+            if (!input_read_move(&g->board, g->current, &m)) {
+                return false;   /* input ended, so stop the game */
+            }
         }
 
         int completed = game_apply_move(g, m);
         game_print_scores(g);
         /* if they completed a box the turn did not switch, so current is still them */
         if (completed > 0 && !game_is_over(g)) {
-            printf("Player %c completed %d box%s and plays again!\n",
-                   g->current, completed, completed == 1 ? "" : "es");
+            printf("%s completed %d box%s and plays again!\n",
+                   player_label(g, g->current), completed, completed == 1 ? "" : "es");
         }
     }
     return true;
