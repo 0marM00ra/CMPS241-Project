@@ -1,4 +1,4 @@
-SOURCES = src/main.c src/board.c src/input.c src/game.c
+SOURCES = src/main.c src/board.c src/input.c src/game.c src/bot.c
 OBJECTS = $(SOURCES:.c=.o)
 
 CC = gcc
@@ -17,7 +17,10 @@ src/board.o: src/board.c src/board.h
 src/input.o: src/input.c src/input.h src/board.h
 	$(CC) $(CFLAGS) -o $@ $<
 
-src/game.o: src/game.c src/game.h src/input.h src/board.h
+src/game.o: src/game.c src/game.h src/input.h src/bot.h src/board.h
+	$(CC) $(CFLAGS) -o $@ $<
+
+src/bot.o: src/bot.c src/bot.h src/board.h
 	$(CC) $(CFLAGS) -o $@ $<
 
 .PHONY: clean valgrind gdb
