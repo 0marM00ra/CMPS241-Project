@@ -59,6 +59,32 @@ bool input_read_move(const Board *b, char player, Move *out)
     }
 }
 
+int input_read_mode(void)
+{
+    char line[LINE_SIZE];
+
+    while (true) {
+        printf("Choose a mode:\n");
+        printf("  1. Two players\n");
+        printf("  2. Play against the bot\n");
+        printf("Enter 1 or 2: ");
+        fflush(stdout);
+
+        if (!read_line(line, sizeof line)) {
+            printf("\n");
+            return 0;
+        }
+
+        /* the %c catches anything typed after the number */
+        int choice;
+        char extra;
+        if (sscanf(line, "%d %c", &choice, &extra) == 1 && (choice == 1 || choice == 2)) {
+            return choice;
+        }
+        printf("Please type 1 or 2.\n");
+    }
+}
+
 bool input_ask_play_again(void)
 {
     char line[LINE_SIZE];
