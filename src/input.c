@@ -23,6 +23,28 @@ static bool read_line(char *buf, size_t size)
     return true;
 }
 
+bool input_parse_move(const char *line, Move *out)
+{
+    /* read 4 numbers, the 5th %c catches anything extra at the end */
+    char extra;
+    int count = sscanf(line, "%d %d %d %d %c", &out->r1, &out->c1, &out->r2, &out->c2, &extra);
+    return count == 4;
+}
+
+bool input_read_text(const char *prompt, char *buf, size_t size)
+{
+    if (prompt != NULL) {
+        printf("%s", prompt);
+        fflush(stdout);
+    }
+    if (!read_line(buf, size)) {
+        return false;
+    }
+    /* remove the newline at the end */
+    buf[strcspn(buf, "\n")] = '\0';
+    return true;
+}
+
 bool input_read_move(const Board *b, char player, Move *out)
 {
     char line[LINE_SIZE];
@@ -38,11 +60,8 @@ bool input_read_move(const Board *b, char player, Move *out)
             return false;
         }
 
-        /* read 4 numbers, the 5th %c catches anything extra at the end */
         Move m;
-        char extra;
-        int count = sscanf(line, "%d %d %d %d %c", &m.r1, &m.c1, &m.r2, &m.c2, &extra);
-        if (count != 4) {
+        if (!input_parse_move(line, &m)) {
             printf("Please enter exactly four numbers, e.g. 0 0 0 1\n");
             continue;
         }
@@ -67,7 +86,9 @@ int input_read_mode(void)
         printf("Choose a mode:\n");
         printf("  1. Two players\n");
         printf("  2. Play against the bot\n");
-        printf("Enter 1 or 2: ");
+        printf("  3. Host a network game (you are Player A)\n");
+        printf("  4. Join a network game (you are Player B)\n");
+        printf("Enter 1, 2, 3 or 4: ");
         fflush(stdout);
 
         if (!read_line(line, sizeof line)) {
@@ -78,10 +99,10 @@ int input_read_mode(void)
         /* the %c catches anything typed after the number */
         int choice;
         char extra;
-        if (sscanf(line, "%d %c", &choice, &extra) == 1 && (choice == 1 || choice == 2)) {
+        if (sscanf(line, "%d %c", &choice, &extra) == 1 && choice >= 1 && choice <= 4) {
             return choice;
         }
-        printf("Please type 1 or 2.\n");
+        printf("Please type 1, 2, 3 or 4.\n");
     }
 }
 
