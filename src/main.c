@@ -4,6 +4,7 @@
 
 #include "game.h"
 #include "input.h"
+#include "netgame.h"
 
 int main(void)
 {
@@ -21,14 +22,21 @@ int main(void)
             return 0;   /* input ended */
         }
 
-        Game game;
-        game_init(&game, mode == 2);
+        if (mode == 3 || mode == 4) {
+            /* network game: 3 = host (Player A), 4 = join (Player B) */
+            if (!netgame_play(mode == 3)) {
+                return 0;   /* input ended */
+            }
+        } else {
+            Game game;
+            game_init(&game, mode == 2);
 
-        /* false means the input ended early, so just quit */
-        if (!game_play(&game)) {
-            return 0;
+            /* false means the input ended early, so just quit */
+            if (!game_play(&game)) {
+                return 0;
+            }
+            game_print_result(&game);
         }
-        game_print_result(&game);
     } while (input_ask_play_again());
 
     printf("Thanks for playing!\n");
