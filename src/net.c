@@ -5,6 +5,45 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
+#include <ifaddrs.h>
+
+/* prints every IPv4 address of this machine so the other player knows what to type
+   (each network card, e.g. Wi-Fi or the VM network, has its own address) */
+static void print_my_addresses(void)
+{
+    struct ifaddrs *list;
+    if (getifaddrs(&list) != 0) {
+        printf("Find this machine's IP address with the command: ip addr\n");
+        return;
+    }
+
+    int found = 0;
+    for (struct ifaddrs *ifa = list; ifa != NULL; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr == NULL || ifa->ifa_addr->sa_family != AF_INET) {
+            continue;   /* only IPv4 */
+        }
+        struct sockaddr_in *addr = (struct sockaddr_in *)ifa->ifa_addr;
+        char ip[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &addr->sin_addr, ip, INET_ADDRSTRLEN);
+
+        /* skip 127.x.x.x (this machine only) and 169.254.x.x (no real network) */
+        if (strncmp(ip, "127.", 4) == 0 || strncmp(ip, "169.254.", 8) == 0) {
+            continue;
+        }
+        if (found == 0) {
+            printf("Tell the other player to choose 4 and type one of these addresses:\n");
+        }
+        printf("   %-15s  (%s)\n", ip, ifa->ifa_name);
+        found++;
+    }
+    freeifaddrs(list);
+
+    if (found == 0) {
+        printf("No network found. Connect to Wi-Fi or a hotspot first.\n");
+    } else if (found > 1) {
+        printf("(Use the one on the same network as the other player.)\n");
+    }
+}
 
 int net_host(void)
 {
@@ -46,8 +85,8 @@ int net_host(void)
         return -1;
     }
 
+    print_my_addresses();
     printf("Waiting for the other player to join on port %d...\n", NET_PORT);
-    printf("(They need this machine's IP address. Find it with the command: ip addr)\n");
     fflush(stdout);
 
     /* 4. accept the other player */
